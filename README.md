@@ -1,4 +1,4 @@
-# Prayer Times for Stream Deck
+﻿# Prayer Times for Stream Deck
 
 Never miss a prayer again. **Prayer Times** shows the next prayer and its time right on a Stream Deck key, turns red when the adhan arrives, and blinks red as the prayer time runs out, until you press it.
 
@@ -23,7 +23,7 @@ Never miss a prayer again. **Prayer Times** shows the next prayer and its time r
 
 ## Install
 
-- **Elgato Marketplace:** search for **Prayer Times** in Stream Deck, or open MARKETPLACE_URL
+- **Elgato Marketplace:** search for **Prayer Times** in Stream Deck, or [open it on the Elgato Marketplace](https://marketplace.elgato.com/product/prayer-times-c6042df0-cafb-4cc1-97d2-7a25fe61c987)
 - **Manual:** download the latest `.streamDeckPlugin` file from [Releases](../../releases) and double-click it.
 
 Requires Stream Deck 7.1 or later on Windows 10 or later.
@@ -65,4 +65,4 @@ Found a bug or have an idea? [Open an issue](../../issues), or reach me through 
 
 ## License
 
-[MIT](LICENSE) © Hamed AlSaiari
+[MIT](LICENSE) Â© Hamed AlSaiari
