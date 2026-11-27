@@ -1,0 +1,15 @@
+# Dependencies
+node_modules/
+
+# Build output (created by "npm run build")
+*.sdPlugin/bin/
+*.sdPlugin/logs/
+
+# Packaged plugin (attach it to a GitHub Release instead)
+*.streamDeckPlugin
+
+# Logs and OS files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini

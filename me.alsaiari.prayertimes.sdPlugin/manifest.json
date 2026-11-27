@@ -1,0 +1,44 @@
+{
+	"Name": "Prayer Times",
+	"Version": "1.0.2.0",
+	"Author": "Hamed AlSaiari",
+	"URL": "https://alsaiari.me",
+	"Actions": [
+		{
+			"Name": "Prayer Times",
+			"UUID": "me.alsaiari.prayertimes.increment",
+			"Icon": "imgs/actions/counter/icon",
+			"Tooltip": "Shows the next prayer time and alerts you when it's time to pray.",
+			"PropertyInspectorPath": "ui/increment-counter.html",
+			"Controllers": [
+				"Keypad"
+			],
+			"States": [
+				{
+					"Image": "imgs/actions/counter/key",
+					"TitleAlignment": "middle"
+				}
+			]
+		}
+	],
+	"Category": "Prayer Times",
+	"CategoryIcon": "imgs/plugin/category-icon",
+	"CodePath": "bin/plugin.js",
+	"Description": "Shows the next prayer time on your Stream Deck. Turns red when the adhan arrives and blinks red as the prayer time runs out, until you press it to mark it as prayed.",
+	"Icon": "imgs/plugin/marketplace",
+	"SDKVersion": 3,
+	"Software": {
+		"MinimumVersion": "7.1"
+	},
+	"OS": [
+		{
+			"Platform": "windows",
+			"MinimumVersion": "10"
+		}
+	],
+	"Nodejs": {
+		"Version": "24",
+		"Debug": "disabled"
+	},
+	"UUID": "me.alsaiari.prayertimes"
+}

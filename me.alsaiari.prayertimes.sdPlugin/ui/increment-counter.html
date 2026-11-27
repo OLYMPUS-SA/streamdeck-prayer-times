@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+
+<head lang="en">
+    <title>Prayer Times Settings</title>
+    <meta charset="utf-8" />
+    <script src="https://sdpi-components.dev/releases/v4/sdpi-components.js"></script>
+</head>
+
+<body>
+    <sdpi-item label="Country">
+        <sdpi-textfield setting="country" placeholder="Saudi Arabia"></sdpi-textfield>
+    </sdpi-item>
+    <sdpi-item label="City">
+        <sdpi-textfield setting="city" placeholder="Dhahran"></sdpi-textfield>
+    </sdpi-item>
+    <sdpi-item label="Method">
+        <sdpi-select setting="method" default="auto">
+            <option value="auto">Automatic (by country)</option>
+            <option value="UmmAlQura">Umm al-Qura (Makkah)</option>
+            <option value="MuslimWorldLeague">Muslim World League</option>
+            <option value="Egyptian">Egyptian General Authority</option>
+            <option value="Karachi">University of Karachi</option>
+            <option value="Dubai">Dubai</option>
+            <option value="Qatar">Qatar</option>
+            <option value="Kuwait">Kuwait</option>
+            <option value="Turkey">Turkey (Diyanet)</option>
+            <option value="Singapore">Singapore / Malaysia / Indonesia</option>
+            <option value="NorthAmerica">North America (ISNA)</option>
+            <option value="MoonsightingCommittee">Moonsighting Committee</option>
+            <option value="Tehran">Tehran</option>
+        </sdpi-select>
+    </sdpi-item>
+    <sdpi-item label="Latitude">
+        <sdpi-textfield setting="manualLat" placeholder="Optional, e.g. 26.2886"></sdpi-textfield>
+    </sdpi-item>
+    <sdpi-item label="Longitude">
+        <sdpi-textfield setting="manualLng" placeholder="Optional, e.g. 50.1140"></sdpi-textfield>
+    </sdpi-item>
+</body>
+
+</html>
