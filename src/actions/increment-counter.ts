@@ -26,11 +26,12 @@ type Settings = {
 };
 type Btn = WillAppearEvent<Settings>["action"];
 type Location = { lat: number; lng: number; tz?: string; cc?: string };
-type Prayer = { name: string; time: Date; warnAt: Date };
+// endAt: when the prayer time ends (next adhan, or sunrise for Fajr) — used for the countdown.
+type Prayer = { name: string; time: Date; warnAt: Date; endAt: Date };
 type Status =
 	| { kind: "green"; name: string; timeStr: string }
 	| { kind: "red"; name: string }
-	| { kind: "blink"; name: string };
+	| { kind: "blink"; name: string; left: string };
 type State = {
 	run: number;
 	lastDrawn?: string;
@@ -104,13 +105,13 @@ export class IncrementCounter extends SingletonAction<Settings> {
 			const now = new Date();
 			const status = currentStatus(loc, params, ackAt, now);
 			const frame = Math.floor(now.getTime() / 600) % 2; // blink about every 0.6 s
-			const sig = status.kind === "blink" ? `blink|${status.name}|${frame}` : JSON.stringify(status);
+			const sig = status.kind === "blink" ? `blink|${status.name}|${status.left}|${frame}` : JSON.stringify(status);
 			if (sig === st.lastDrawn) return;
 			st.lastDrawn = sig;
 
 			if (status.kind === "green") void draw(btn, `${status.name}\n${status.timeStr}`, "green");
 			else if (status.kind === "red") void draw(btn, status.name, "red");
-			else void draw(btn, status.name, frame === 0 ? "red" : "dark");
+			else void draw(btn, status.left ? `${status.name}\n${status.left}` : status.name, frame === 0 ? "red" : "dark");
 		};
 		tick();
 		st.timer = setInterval(tick, 300);
@@ -129,9 +130,9 @@ function stop(id: string): void {
 // - Not pressed, adhan has passed           -> solid red with the prayer name.
 // - Not pressed, and its time is running out -> blinking red ("pray it now"):
 //     Fajr:  30 min before sunrise
-//     Asr:   60 min before Maghrib (before the sun turns yellow)
-//     Isha:  from Islamic midnight (halfway between Maghrib and Fajr)
+//     Isha:  30 min before Islamic midnight (halfway between Maghrib and Fajr)
 //     Other: 30 min before the next adhan
+//   While blinking, the key also shows the time left (until sunrise for Fajr, midnight for Isha, else the next adhan).
 // - Next adhan arrives while still not pressed -> solid red for the new prayer, and so on.
 
 function currentStatus(loc: Location, params: CalculationParameters, ackAt: number, now: Date): Status {
@@ -145,7 +146,8 @@ function currentStatus(loc: Location, params: CalculationParameters, ackAt: numb
 	if (!last || ackAt >= last.time.getTime()) {
 		return { kind: "green", name: next.name, timeStr: formatTime(next.time, loc.tz) };
 	}
-	return now >= last.warnAt ? { kind: "blink", name: last.name } : { kind: "red", name: last.name };
+	if (now < last.warnAt) return { kind: "red", name: last.name };
+	return { kind: "blink", name: last.name, left: timeLeft(last.endAt.getTime() - now.getTime()) };
 }
 
 function schedule(loc: Location, params: CalculationParameters, now: Date): Prayer[] {
@@ -171,14 +173,32 @@ function schedule(loc: Location, params: CalculationParameters, now: Date): Pray
 		const nextTime = raw[k + 1].time.getTime();
 		let warn: number;
 		if (p.name === "Fajr" && p.sunrise) warn = p.sunrise.getTime() - 30 * MIN;
-		else if (p.name === "Asr") warn = nextTime - 60 * MIN;
-		// Isha: Islamic midnight = halfway between Maghrib and the next Fajr.
-		else if (p.name === "Isha" && k > 0) warn = (raw[k - 1].time.getTime() + nextTime) / 2;
+		// Isha: 30 min before Islamic midnight (halfway between Maghrib and the next Fajr).
+		else if (p.name === "Isha" && k > 0) warn = midnight(raw[k - 1].time, raw[k + 1].time) - 30 * MIN;
 		else warn = nextTime - 30 * MIN;
-		out.push({ name: p.name, time: p.time, warnAt: new Date(Math.max(warn, p.time.getTime())) });
+		const end =
+			p.name === "Fajr" && p.sunrise
+				? p.sunrise
+				: p.name === "Isha" && k > 0
+					? new Date(midnight(raw[k - 1].time, raw[k + 1].time))
+					: raw[k + 1].time;
+		out.push({ name: p.name, time: p.time, warnAt: new Date(Math.max(warn, p.time.getTime())), endAt: end });
 	}
-	out.push({ ...raw[raw.length - 1], warnAt: raw[raw.length - 1].time });
+	out.push({ ...raw[raw.length - 1], warnAt: raw[raw.length - 1].time, endAt: raw[raw.length - 1].time });
 	return out;
+}
+
+// Islamic midnight: halfway between Maghrib and the next Fajr.
+function midnight(maghrib: Date, nextFajr: Date): number {
+	return (maghrib.getTime() + nextFajr.getTime()) / 2;
+}
+
+// Countdown shown under the name while blinking: "27 min", "1h 05m". Empty once the time has ended.
+function timeLeft(ms: number): string {
+	if (ms <= 0) return "";
+	const mins = Math.ceil(ms / MIN);
+	if (mins < 60) return `${mins} min`;
+	return `${Math.floor(mins / 60)}h ${String(mins % 60).padStart(2, "0")}m`;
 }
 
 // ---------- Location ----------
