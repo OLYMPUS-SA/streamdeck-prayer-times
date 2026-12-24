@@ -23,6 +23,7 @@ type Settings = {
 	cc?: string;
 	geoKey?: string;
 	ackAt?: number;
+	yellowMins?: string; // minutes before Maghrib when the sun turns yellow (end of Asr's chosen time)
 };
 type Btn = WillAppearEvent<Settings>["action"];
 type Location = { lat: number; lng: number; tz?: string; cc?: string };
@@ -98,12 +99,13 @@ export class IncrementCounter extends SingletonAction<Settings> {
 		if (stale()) return;
 
 		const params = methodParams(settings.method, loc.cc);
+		const yellow = yellowMinutes(settings.yellowMins);
 		const ackAt = settings.ackAt ?? Date.now();
 
 		// Everything below is calculated locally: no internet needed from here on.
 		const tick = () => {
 			const now = new Date();
-			const status = currentStatus(loc, params, ackAt, now);
+			const status = currentStatus(loc, params, ackAt, now, yellow);
 			const frame = Math.floor(now.getTime() / 600) % 2; // blink about every 0.6 s
 			const sig = status.kind === "blink" ? `blink|${status.name}|${status.left}|${frame}` : JSON.stringify(status);
 			if (sig === st.lastDrawn) return;
@@ -130,13 +132,14 @@ function stop(id: string): void {
 // - Not pressed, adhan has passed           -> solid red with the prayer name.
 // - Not pressed, and its time is running out -> blinking red ("pray it now"):
 //     Fajr:  30 min before sunrise
+//     Asr:   30 min before the sun turns yellow (setting, default 20 min before Maghrib)
 //     Isha:  30 min before Islamic midnight (halfway between Maghrib and Fajr)
 //     Other: 30 min before the next adhan
-//   While blinking, the key also shows the time left (until sunrise for Fajr, midnight for Isha, else the next adhan).
+//   While blinking, the key also shows the time left (until sunrise for Fajr, sun yellowing for Asr, midnight for Isha, else the next adhan).
 // - Next adhan arrives while still not pressed -> solid red for the new prayer, and so on.
 
-function currentStatus(loc: Location, params: CalculationParameters, ackAt: number, now: Date): Status {
-	const list = schedule(loc, params, now);
+function currentStatus(loc: Location, params: CalculationParameters, ackAt: number, now: Date, yellow: number): Status {
+	const list = schedule(loc, params, now, yellow);
 	let i = -1;
 	for (let k = 0; k < list.length; k++) if (list[k].time <= now) i = k;
 
@@ -150,7 +153,7 @@ function currentStatus(loc: Location, params: CalculationParameters, ackAt: numb
 	return { kind: "blink", name: last.name, left: timeLeft(last.endAt.getTime() - now.getTime()) };
 }
 
-function schedule(loc: Location, params: CalculationParameters, now: Date): Prayer[] {
+function schedule(loc: Location, params: CalculationParameters, now: Date, yellow: number): Prayer[] {
 	const coords = new Coordinates(loc.lat, loc.lng);
 	const raw: { name: string; time: Date; sunrise?: Date }[] = [];
 
@@ -175,10 +178,14 @@ function schedule(loc: Location, params: CalculationParameters, now: Date): Pray
 		if (p.name === "Fajr" && p.sunrise) warn = p.sunrise.getTime() - 30 * MIN;
 		// Isha: 30 min before Islamic midnight (halfway between Maghrib and the next Fajr).
 		else if (p.name === "Isha" && k > 0) warn = midnight(raw[k - 1].time, raw[k + 1].time) - 30 * MIN;
+		// Asr: 30 min before the sun turns yellow (yellow = minutes before Maghrib).
+		else if (p.name === "Asr") warn = nextTime - (yellow + 30) * MIN;
 		else warn = nextTime - 30 * MIN;
 		const end =
 			p.name === "Fajr" && p.sunrise
 				? p.sunrise
+				: p.name === "Asr"
+					? new Date(nextTime - yellow * MIN)
 				: p.name === "Isha" && k > 0
 					? new Date(midnight(raw[k - 1].time, raw[k + 1].time))
 					: raw[k + 1].time;
@@ -186,6 +193,12 @@ function schedule(loc: Location, params: CalculationParameters, now: Date): Pray
 	}
 	out.push({ ...raw[raw.length - 1], warnAt: raw[raw.length - 1].time, endAt: raw[raw.length - 1].time });
 	return out;
+}
+
+// Minutes before Maghrib when the sun turns yellow. Default 20; set in the key settings (0–90).
+function yellowMinutes(v?: string): number {
+	const n = parseInt(v ?? "", 10);
+	return isFinite(n) && n >= 0 && n <= 90 ? n : 20;
 }
 
 // Islamic midnight: halfway between Maghrib and the next Fajr.
